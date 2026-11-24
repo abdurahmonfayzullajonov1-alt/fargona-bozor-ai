@@ -1,0 +1,14 @@
+[Unit]
+Description=Fargona Bozor-AI Telegram Bot 24/7
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/alijon
+ExecStart=/root/alijon/venv/bin/python bot.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
