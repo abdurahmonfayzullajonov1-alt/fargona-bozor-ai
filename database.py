@@ -63,9 +63,19 @@ def init_db():
             oxirgi_faollik  TEXT DEFAULT (datetime('now'))
         );
 
+        CREATE TABLE IF NOT EXISTS narx_signallari (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id         INTEGER NOT NULL,
+            mahsulot_nomi   TEXT NOT NULL,
+            maqsad_narx     REAL NOT NULL,
+            faol            INTEGER DEFAULT 1,
+            yaratilgan      TEXT DEFAULT (datetime('now'))
+        );
+
         CREATE INDEX IF NOT EXISTS idx_narxlar_mahsulot ON narxlar(mahsulot_id);
         CREATE INDEX IF NOT EXISTS idx_narxlar_bozor ON narxlar(bozor_id);
         CREATE INDEX IF NOT EXISTS idx_narxlar_sana ON narxlar(sana);
+        CREATE INDEX IF NOT EXISTS idx_signallar_user ON narx_signallari(user_id);
     """)
 
     conn.commit()
@@ -74,13 +84,19 @@ def init_db():
 
 # ── Bozorlar ──────────────────────────────────────────────
 
-def bozor_qoshish(kod: str, nomi: str, manzil: str = None) -> int:
-    """Yangi bozor qoʻshish."""
+def bozor_qoshish(kod: str, nomi: str, manzil: str = None, lat: float = None, lon: float = None) -> int:
+    """Yangi bozor qoʻshish yoki koordinatalarini yangilash."""
     conn = get_connection()
     cur = conn.cursor()
     cur.execute(
-        "INSERT OR IGNORE INTO bozorlar (kod, nomi, manzil) VALUES (?, ?, ?)",
-        (kod, nomi, manzil),
+        """INSERT INTO bozorlar (kod, nomi, manzil, lat, lon) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(kod) DO UPDATE SET
+               nomi = excluded.nomi,
+               manzil = COALESCE(excluded.manzil, manzil),
+               lat = COALESCE(excluded.lat, lat),
+               lon = COALESCE(excluded.lon, lon)
+        """,
+        (kod, nomi, manzil, lat, lon),
     )
     conn.commit()
     bozor_id = cur.lastrowid
@@ -285,6 +301,65 @@ def foydalanuvchi_saqlash(user_id: int, ism: str = None, username: str = None):
     )
     conn.commit()
     conn.close()
+
+
+# ── Narx signallari (Alerts) ─────────────────────────────
+
+def signal_qoshish(user_id: int, mahsulot_nomi: str, maqsad_narx: float) -> int:
+    """Foydalanuvchi uchun yangi narx signali qoʻshish."""
+    nom = normalizatsiya(mahsulot_nomi)
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        """INSERT INTO narx_signallari (user_id, mahsulot_nomi, maqsad_narx)
+           VALUES (?, ?, ?)""",
+        (user_id, nom, maqsad_narx),
+    )
+    conn.commit()
+    sig_id = cur.lastrowid
+    conn.close()
+    return sig_id
+
+
+def foydalanuvchi_signallari(user_id: int) -> list[dict]:
+    """Foydalanuvchining barcha faol signallari."""
+    conn = get_connection()
+    rows = conn.execute(
+        """SELECT * FROM narx_signallari WHERE user_id = ? AND faol = 1 ORDER BY yaratilgan DESC""",
+        (user_id,),
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def signal_ochirish(signal_id: int, user_id: int) -> bool:
+    """Signalni oʻchirish."""
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE narx_signallari SET faol = 0 WHERE id = ? AND user_id = ?",
+        (signal_id, user_id),
+    )
+    conn.commit()
+    rows = cur.rowcount
+    conn.close()
+    return rows > 0
+
+
+def mos_signallarni_topish(mahsulot_nomi: str, narx: float) -> list[dict]:
+    """Ushbu mahsulot narxi belgilangan narxdan arzon yoki teng boʻlgan signallarni topish."""
+    nom = normalizatsiya(mahsulot_nomi)
+    conn = get_connection()
+    rows = conn.execute(
+        """SELECT s.id, s.user_id, s.mahsulot_nomi, s.maqsad_narx
+           FROM narx_signallari s
+           WHERE s.faol = 1 
+             AND ? LIKE '%' || s.mahsulot_nomi || '%'
+             AND ? <= s.maqsad_narx""",
+        (nom, narx),
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
 
 
 # ── Statistika ────────────────────────────────────────────

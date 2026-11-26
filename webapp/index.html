@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Fargʻona Bozor-AI</title>
+  <!-- Telegram Web App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-content">
+        <h1>🛒 Fargʻona Bozor-AI</h1>
+        <p>Narxlar va mahsulotlar solishtirgichi</p>
+      </div>
+      <div class="cart-badge" id="cartBadge">
+        <i class="fa-solid fa-basket-shopping"></i>
+        <span id="cartCount">0</span>
+      </div>
+    </header>
+
+    <!-- Qidiruv va Filtr -->
+    <div class="search-bar">
+      <i class="fa-solid fa-magnifying-glass search-icon"></i>
+      <input type="text" id="searchInput" placeholder="Mahsulot qidirish (kartoshka, goʻsht...)">
+    </div>
+
+    <!-- Kategoriyalar -->
+    <div class="category-chips" id="categoryChips">
+      <button class="chip active" data-cat="barchasi">Hammasi</button>
+      <button class="chip" data-cat="sabzavotlar">🥬 Sabzavot</button>
+      <button class="chip" data-cat="gosht">🥩 Goʻsht</button>
+      <button class="chip" data-cat="mevalar">🍎 Meva</button>
+      <button class="chip" data-cat="sut">🥛 Sut</button>
+      <button class="chip" data-cat="don">🌾 Don</button>
+    </div>
+
+    <!-- Asosiy tablar -->
+    <div class="tabs">
+      <button class="tab-btn active" id="tabCatalog" onclick="switchTab('catalog')">
+        <i class="fa-solid fa-store"></i> Mahsulotlar
+      </button>
+      <button class="tab-btn" id="tabComparison" onclick="switchTab('comparison')">
+        <i class="fa-solid fa-scale-balanced"></i> Solishtirish
+      </button>
+    </div>
+
+    <!-- 1. Mahsulotlar katalogi -->
+    <section class="tab-content active" id="catalogView">
+      <div class="products-grid" id="productsGrid">
+        <!-- JS orqali toʻldiriladi -->
+      </div>
+    </section>
+
+    <!-- 2. Solishtirish va Savatcha -->
+    <section class="tab-content" id="comparisonView">
+      <div class="comparison-summary" id="comparisonSummary">
+        <h3>📊 Tanlangan xaridlar</h3>
+        <div id="cartItemsList" class="cart-items-list">
+          <p class="empty-state">Savatchangiz boʻsh. Mahsulotlar boʻlimidan qoʻshing!</p>
+        </div>
+
+        <div class="market-comparison-cards" id="marketCards">
+          <!-- Har bir bozor bo'yicha jami summa -->
+        </div>
+
+        <button class="btn-main" id="btnSendToBot" onclick="sendListToTelegram()">
+          <i class="fa-paper-plane fa-solid"></i> Roʻyxatni Botga Yuborish
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

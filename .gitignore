@@ -4,3 +4,6 @@ venv/
 .env
 *.log
 *.vbs
+*.exe
+current_webapp_url.txt
+serve_webapp.py
